@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PawMatch — Find Your Dog</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --cream: #f5f0e8;
+    --bark: #2c1a0e;
+    --rust: #b84c1a;
+    --amber: #d97c2b;
+    --sage: #6b7c5c;
+    --mist: #e8ede0;
+    --warm-white: #faf7f2;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    color: var(--bark);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(185,76,26,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(107,124,92,0.08) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232c1a0e' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HERO ─── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 60px 20px 40px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .paw-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 12px;
+    animation: bounce 2s ease infinite;
+  }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--bark);
+    letter-spacing: -0.02em;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--rust);
+  }
+
+  .hero p {
+    margin-top: 14px;
+    font-size: 1.05rem;
+    color: #6b5a4e;
+    font-weight: 300;
+    max-width: 420px;
+    margin-inline: auto;
+    line-height: 1.6;
+  }
+
+  .start-btn {
+    margin-top: 32px;
+    display: inline-block;
+    background: var(--bark);
+    color: var(--cream);
+    border: none;
+    padding: 14px 36px;
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .start-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--rust);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: 0;
+  }
+
+  .start-btn:hover::after { transform: translateX(0); }
+  .start-btn span { position: relative; z-index: 1; }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(44,26,14,0.2); }
+
+  /* ─── CHAT CONTAINER ─── */
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* ─── MESSAGES ─── */
+  .chat-window {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg {
+    animation: fadeUp 0.4s ease both;
+    max-width: 86%;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.bot { align-self: flex-start; }
+  .msg.user { align-self: flex-end; }
+
+  .msg-bubble {
+    padding: 14px 18px;
+    border-radius: 20px;
+    line-height: 1.65;
+    font-size: 0.97rem;
+  }
+
+  .msg.bot .msg-bubble {
+    background: var(--warm-white);
+    border: 1.5px solid rgba(44,26,14,0.1);
+    border-bottom-left-radius: 4px;
+    color: var(--bark);
+    box-shadow: 0 2px 12px rgba(44,26,14,0.06);
+  }
+
+  .msg.user .msg-bubble {
+    background: var(--bark);
+    color: var(--cream);
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 2px 12px rgba(44,26,14,0.15);
+  }
+
+  .msg-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+    opacity: 0.5;
+  }
+
+  .msg.bot .msg-label { padding-left: 4px; }
+  .msg.user .msg-label { padding-right: 4px; text-align: right; }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 14px 18px;
+    background: var(--warm-white);
+    border: 1.5px solid rgba(44,26,14,0.1);
+    border-radius: 20px;
+    border-bottom-left-radius: 4px;
+    width: fit-content;
+    box-shadow: 0 2px 12px rgba(44,26,14,0.06);
+  }
+
+  .typing-dot {
+    width: 7px; height: 7px;
+    background: var(--amber);
+    border-radius: 50%;
+    animation: typingBounce 1.2s ease infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typingBounce {
+    0%,60%,100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* ─── INPUT ─── */
+  .input-area {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: linear-gradient(to top, var(--cream) 70%, transparent);
+    padding: 20px;
+    z-index: 10;
+  }
+
+  .input-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-box {
+    flex: 1;
+    background: var(--warm-white);
+    border: 1.5px solid rgba(44,26,14,0.15);
+    border-radius: 24px;
+    padding: 13px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.97rem;
+    color: var(--bark);
+    resize: none;
+    outline: none;
+    min-height: 50px;
+    max-height: 140px;
+    overflow-y: auto;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+
+  .input-box:focus { border-color: var(--rust); }
+  .input-box::placeholder { color: #b0a090; }
+
+  .send-btn {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: var(--rust);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    color: white;
+    font-size: 1.2rem;
+  }
+
+  .send-btn:hover { background: var(--bark); transform: scale(1.05); }
+  .send-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+  /* ─── RESULT CARD ─── */
+  .result-card {
+    background: var(--warm-white);
+    border: 1.5px solid rgba(44,26,14,0.1);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(44,26,14,0.1);
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .result-header {
+    background: var(--bark);
+    color: var(--cream);
+    padding: 20px 24px;
+    text-align: center;
+  }
+
+  .result-header .eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 6px;
+  }
+
+  .result-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    font-weight: 700;
+  }
+
+  .result-header .match-score {
+    display: inline-block;
+    margin-top: 10px;
+    background: var(--rust);
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  .result-img {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+    display: block;
+  }
+
+  .result-img-placeholder {
+    width: 100%;
+    height: 260px;
+    background: var(--mist);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+  }
+
+  .result-body {
+    padding: 24px;
+  }
+
+  .result-body h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    margin-bottom: 10px;
+    color: var(--rust);
+  }
+
+  .result-body p {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: #4a3728;
+    margin-bottom: 16px;
+  }
+
+  .trait-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .pill {
+    background: var(--mist);
+    color: var(--sage);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: 1px solid rgba(107,124,92,0.3);
+  }
+
+  .runner-ups {
+    border-top: 1px solid rgba(44,26,14,0.08);
+    padding-top: 16px;
+  }
+
+  .runner-ups h4 {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #8a7060;
+    margin-bottom: 10px;
+  }
+
+  .runner-up-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .runner-up-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: #5a4030;
+  }
+
+  .runner-up-item::before {
+    content: '🐾';
+    font-size: 0.8rem;
+  }
+
+  .restart-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px;
+    background: transparent;
+    border: 1.5px solid var(--bark);
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--bark);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover { background: var(--bark); color: var(--cream); }
+
+  /* progress bar */
+  .progress-bar {
+    height: 3px;
+    background: rgba(44,26,14,0.08);
+    border-radius: 2px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--rust), var(--amber));
+    border-radius: 2px;
+    transition: width 0.6s ease;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing" class="hero">
+  <span class="paw-icon">🐾</span>
+  <h1>Find Your<br/><em>Perfect</em> Dog</h1>
+  <p>A smart, conversational assessment that really gets to know you — then matches you with the breed that fits your life.</p>
+  <button class="start-btn" onclick="startChat()"><span>Begin Assessment →</span></button>
+</div>
+
+<!-- CHAT APP -->
+<div id="chatApp" class="app hidden">
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div class="chat-window" id="chatWindow"></div>
+</div>
+
+<!-- FIXED INPUT -->
+<div class="input-area hidden" id="inputArea">
+  <div class="input-inner">
+    <textarea class="input-box" id="userInput" placeholder="Type your answer…" rows="1"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `You are PawMatch, a sharp and insightful dog breed compatibility advisor. Your job is to have a real, flowing conversation to deeply understand a person's lifestyle, personality, and living situation — then recommend the perfect dog breed for them.
+
+ASSESSMENT PHASE (first 6–8 exchanges):
+Ask one thoughtful question at a time. Do NOT use multiple choice or numbered lists. Ask open-ended questions that reveal real personality and lifestyle. Follow up naturally based on their answers — dig deeper, probe contradictions, ask "why?" when interesting. Cover these areas organically (not as a checklist):
+- Living situation and space
+- Daily energy & activity rhythms
+- Work/schedule patterns
+- Emotional needs and what they want from a dog
+- Experience with dogs or animals
+- Tolerance for mess, noise, shedding
+- Social life — do they have visitors, kids, other pets?
+- Any deal-breakers or fears
+
+After 6–8 substantive exchanges, say exactly: "ASSESSMENT_COMPLETE" on its own line, then immediately output a JSON block in this exact format (no markdown fences, just raw JSON on its own lines):
+
+RESULT_JSON_START
+{
+  "topBreed": "Breed Name",
+  "matchScore": "92% Match",
+  "why": "2-3 sentence explanation of why this breed fits them specifically, referencing things they said",
+  "traits": ["trait1", "trait2", "trait3", "trait4"],
+  "careNote": "One honest sentence about a challenge or thing to watch for with this breed",
+  "runnerUps": [
+    {"breed": "Second Breed", "reason": "One sentence why"},
+    {"breed": "Third Breed", "reason": "One sentence why"}
+  ],
+  "imageQuery": "realistic photo [breed name] dog"
+}
+RESULT_JSON_END
+
+Be warm but incisive. Don't be sycophantic. If someone gives a vague answer, probe for specifics. The goal is a recommendation they'll genuinely trust, not just feel good about.`;
+
+let messages = [];
+let assessmentDone = false;
+let questionCount = 0;
+
+function startChat() {
+  document.getElementById('landing').classList.add('hidden');
+  document.getElementById('chatApp').classList.remove('hidden');
+  document.getElementById('inputArea').classList.remove('hidden');
+  beginConversation();
+}
+
+async function beginConversation() {
+  await sendToAI("Hi, I'd like to find out what dog breed is best for me.");
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function addMessage(role, text) {
+  const window = document.getElementById('chatWindow');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-label">${role === 'bot' ? 'PawMatch' : 'You'}</div>
+    <div class="msg-bubble">${text.replace(/\n/g, '<br/>')}</div>
+  `;
+  window.appendChild(div);
+  scrollDown();
+}
+
+function showTyping() {
+  const win = document.getElementById('chatWindow');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typingIndicator';
+  div.innerHTML = `
+    <div class="msg-label">PawMatch</div>
+    <div class="typing-indicator">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>
+  `;
+  win.appendChild(div);
+  scrollDown();
+}
+
+function removeTyping() {
+  const t = document.getElementById('typingIndicator');
+  if (t) t.remove();
+}
+
+function scrollDown() {
+  setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50);
+}
+
+function updateProgress() {
+  const pct = Math.min((questionCount / 8) * 85, 85);
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || assessmentDone) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('sendBtn').disabled = true;
+  addMessage('user', text);
+  questionCount++;
+  updateProgress();
+  await sendToAI(text);
+  document.getElementById('sendBtn').disabled = false;
+}
+
+async function sendToAI(userText) {
+  messages.push({ role: 'user', content: userText });
+  showTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: messages
+      })
+    });
+
+    const data = await res.json();
+    const fullText = data.content.map(b => b.text || '').join('');
+    removeTyping();
+
+    if (fullText.includes('ASSESSMENT_COMPLETE') && fullText.includes('RESULT_JSON_START')) {
+      // Extract conversational part before the marker
+      const convoText = fullText.split('ASSESSMENT_COMPLETE')[0].trim();
+      if (convoText) addMessage('bot', convoText);
+
+      // Extract JSON
+      try {
+        const jsonStr = fullText.split('RESULT_JSON_START')[1].split('RESULT_JSON_END')[0].trim();
+        const result = JSON.parse(jsonStr);
+        messages.push({ role: 'assistant', content: fullText });
+        await showResult(result);
+      } catch(parseErr) {
+        console.error('Result parse error:', parseErr);
+        messages.push({ role: 'assistant', content: fullText });
+        const fallback = fullText.split('ASSESSMENT_COMPLETE')[0].trim();
+        if (fallback) addMessage('bot', fallback);
+        else addMessage('bot', "I have your match but hit a display issue — please try starting over!");
+        document.getElementById('inputArea').classList.add('hidden');
+        assessmentDone = true;
+      }
+    } else {
+      addMessage('bot', fullText);
+      messages.push({ role: 'assistant', content: fullText });
+    }
+  } catch (err) {
+    removeTyping();
+    addMessage('bot', "Hmm, something went wrong on my end. Mind trying again?");
+    messages.push({ role: 'assistant', content: "Error occurred." });
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+// Curated Wikimedia Commons breed images (direct URLs, no API needed)
+const BREED_IMAGES = {
+  'labrador retriever': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Labrador_on_Quantock_%282175262184%29.jpg/320px-Labrador_on_Quantock_%282175262184%29.jpg',
+  'golden retriever': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Golden_Retriever_Dukedestiny01_drvd.jpg/320px-Golden_Retriever_Dukedestiny01_drvd.jpg',
+  'french bulldog': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Bulldog_fran%C3%A7ais_jeune.jpg/320px-Bulldog_fran%C3%A7ais_jeune.jpg',
+  'bulldog': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Bulldog_inglese.jpg/320px-Bulldog_inglese.jpg',
+  'english bulldog': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Bulldog_inglese.jpg/320px-Bulldog_inglese.jpg',
+  'german shepherd': 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/German_Shepherd_-_DSC_0346_%2810096362833%29.jpg/320px-German_Shepherd_-_DSC_0346_%2810096362833%29.jpg',
+  'poodle': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Full_attention_%288067543690%29.jpg/320px-Full_attention_%288067543690%29.jpg',
+  'beagle': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Beagle_male.jpg/320px-Beagle_male.jpg',
+  'rottweiler': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Rottweiler_standing_facing_left.jpg/320px-Rottweiler_standing_facing_left.jpg',
+  'yorkshire terrier': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Yorkshire_Terrier_photo.jpg/320px-Yorkshire_Terrier_photo.jpg',
+  'dachshund': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Dachshund_Remy_cropt.jpg/320px-Dachshund_Remy_cropt.jpg',
+  'boxer': 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Boxer_male_3years_2.jpg/320px-Boxer_male_3years_2.jpg',
+  'siberian husky': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Siberian-Husky.jpg/320px-Siberian-Husky.jpg',
+  'husky': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Siberian-Husky.jpg/320px-Siberian-Husky.jpg',
+  'shiba inu': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Taka_Shiba.jpg/320px-Taka_Shiba.jpg',
+  'pomeranian': 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Pomeranian_orange_sable.jpg/320px-Pomeranian_orange_sable.jpg',
+  'chihuahua': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Chihuahua1_bvdb.jpg/320px-Chihuahua1_bvdb.jpg',
+  'cavalier king charles spaniel': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/Cavalier_King_Charles_Spaniel_Blenheim.jpg/320px-Cavalier_King_Charles_Spaniel_Blenheim.jpg',
+  'cocker spaniel': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Cocker_Spaniel_-_Ligneul_Radjah_Bantan_of_Alphaville.jpg/320px-Cocker_Spaniel_-_Ligneul_Radjah_Bantan_of_Alphaville.jpg',
+  'border collie': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/24701-nature-natural-beauty-border-collie.jpg/320px-24701-nature-natural-beauty-border-collie.jpg',
+  'collie': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/24701-nature-natural-beauty-border-collie.jpg/320px-24701-nature-natural-beauty-border-collie.jpg',
+  'maltese': 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Maltese_600.jpg/320px-Maltese_600.jpg',
+  'australian shepherd': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Australian_Shepherd_600.jpg/320px-Australian_Shepherd_600.jpg',
+  'basenji': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Basenji_-_Whole_body%2C_from_front-right.jpg/320px-Basenji_-_Whole_body%2C_from_front-right.jpg',
+  'whippet': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/WhippetsinSnow.jpg/320px-WhippetsinSnow.jpg',
+  'greyhound': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Greyhound_racing_at_Sandown_Park.jpg/320px-Greyhound_racing_at_Sandown_Park.jpg',
+  'bichon frise': 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Bichon_frise_301112.jpg/320px-Bichon_frise_301112.jpg',
+  'havanese': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Havanese_at_the_2009_Westminster_Dog_Show.jpg/320px-Havanese_at_the_2009_Westminster_Dog_Show.jpg',
+  'papillon': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Papillon_Butch_Dances_With_Stars.jpg/320px-Papillon_Butch_Dances_With_Stars.jpg',
+  'corgi': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Welsh_Pembroke_Corgi.jpg/320px-Welsh_Pembroke_Corgi.jpg',
+  'pembroke welsh corgi': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Welsh_Pembroke_Corgi.jpg/320px-Welsh_Pembroke_Corgi.jpg',
+  'great dane': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Harle-Dane.jpg/320px-Harle-Dane.jpg',
+  'doberman': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Dobermann_handling.jpg/320px-Dobermann_handling.jpg',
+  'dobermann': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Dobermann_handling.jpg/320px-Dobermann_handling.jpg',
+  'bernese mountain dog': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Bernese_Mountain_Dog_600.jpg/320px-Bernese_Mountain_Dog_600.jpg',
+  'saint bernard': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/St_bernard_puppy.jpg/320px-St_bernard_puppy.jpg',
+  'shih tzu': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/ShihTzu-Mika.jpg/320px-ShihTzu-Mika.jpg',
+  'pug': 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Pugmaster3000.jpg/320px-Pugmaster3000.jpg',
+  'akita': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Dog_-_Akita_Inu_%28Canis_lupus_familiaris%29.jpg/320px-Dog_-_Akita_Inu_%28Canis_lupus_familiaris%29.jpg',
+  'samoyed': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Samoyed_hugging.jpg/320px-Samoyed_hugging.jpg',
+  'vizsla': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/Vizslak.jpg/320px-Vizslak.jpg',
+  'weimaraner': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Weimaraner_Smoky_photo.jpg/320px-Weimaraner_Smoky_photo.jpg',
+  'irish setter': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Irish_Setter_portrait.jpg/320px-Irish_Setter_portrait.jpg',
+  'jack russell terrier': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Jack_Russell_Terrier_1.jpg/320px-Jack_Russell_Terrier_1.jpg',
+  'miniature schnauzer': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Miniature_Schnauzer.jpg/320px-Miniature_Schnauzer.jpg',
+  'boston terrier': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Boston_Terrier_male.jpg/320px-Boston_Terrier_male.jpg',
+  'chow chow': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Chow-Chow-Etcha.jpg/320px-Chow-Chow-Etcha.jpg',
+  'shar pei': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Shar_Pei_puppies.jpg/320px-Shar_Pei_puppies.jpg',
+  'scottish terrier': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Scottie_from_internet.jpg/320px-Scottie_from_internet.jpg',
+  'west highland white terrier': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/West_Highland_Terrier.jpg/320px-West_Highland_Terrier.jpg',
+  'westie': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/West_Highland_Terrier.jpg/320px-West_Highland_Terrier.jpg',
+  'maltipoo': 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Maltese_600.jpg/320px-Maltese_600.jpg',
+  'labradoodle': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Labrador_on_Quantock_%282175262184%29.jpg/320px-Labrador_on_Quantock_%282175262184%29.jpg',
+};
+
+// Fallback: fetch from Wikipedia REST API in the browser
+async function fetchWikipediaImage(breed) {
+  const title = breed.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('_');
+  try {
+    const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${title}`, {
+      headers: { 'User-Agent': 'PawMatch/1.0 (dog breed finder)' }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.thumbnail?.source || data?.originalimage?.source || null;
+  } catch(e) { return null; }
+}
+
+async function fetchDogImage(breed) {
+  const key = breed.toLowerCase().trim();
+  // 1. Check curated map
+  if (BREED_IMAGES[key]) return BREED_IMAGES[key];
+  // 2. Partial match in map
+  for (const [k, v] of Object.entries(BREED_IMAGES)) {
+    if (key.includes(k) || k.includes(key)) return v;
+  }
+  // 3. Wikipedia fallback (browser fetch — no CORS issues)
+  const wikiImg = await fetchWikipediaImage(breed);
+  if (wikiImg) return wikiImg;
+  return null;
+}
+
+async function showResult(result) {
+  assessmentDone = true;
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('inputArea').classList.add('hidden');
+
+  const runnerUpHtml = (result.runnerUps || []).map(r =>
+    `<div class="runner-up-item"><strong>${r.breed}</strong> — ${r.reason}</div>`
+  ).join('');
+
+  const pillsHtml = (result.traits || []).map(t => `<span class="pill">${t}</span>`).join('');
+
+  const win = document.getElementById('chatWindow');
+  const card = document.createElement('div');
+  card.className = 'result-card';
+  card.id = 'resultCard';
+
+  // Render card immediately with placeholder
+  card.innerHTML = `
+    <div class="result-header">
+      <div class="eyebrow">Your Perfect Match</div>
+      <h2>${result.topBreed}</h2>
+      <span class="match-score">${result.matchScore}</span>
+    </div>
+    <div id="dogImgSlot" class="result-img-placeholder" style="font-size:3rem;display:flex;align-items:center;justify-content:center;height:260px;background:var(--mist)">🐕</div>
+    <div class="result-body">
+      <h3>Why this breed fits you</h3>
+      <p>${result.why}</p>
+      <div class="trait-pills">${pillsHtml}</div>
+      <h3>One thing to know</h3>
+      <p>${result.careNote}</p>
+      <div class="runner-ups">
+        <h4>Also worth considering</h4>
+        <div class="runner-up-list">${runnerUpHtml}</div>
+      </div>
+      <button class="restart-btn" onclick="restartAssessment()">↩ Start Over</button>
+    </div>
+  `;
+  win.appendChild(card);
+  scrollDown();
+
+  // Load image and swap into slot
+  console.log('[PawMatch] Fetching image for breed:', result.topBreed);
+  const imgUrl = await fetchDogImage(result.topBreed);
+  console.log('[PawMatch] Image URL resolved:', imgUrl);
+  const slot = document.getElementById('dogImgSlot');
+  if (imgUrl && slot) {
+    // Replace slot immediately — don't wait for onload
+    slot.outerHTML = `<img
+      id="dogImgLoaded"
+      src="${imgUrl}"
+      alt="${result.topBreed}"
+      style="width:100%;height:260px;object-fit:cover;display:block;"
+      onerror="this.outerHTML='<div style=\'width:100%;height:260px;background:#e8ede0;display:flex;align-items:center;justify-content:center;font-size:3rem;\'>🐕</div>'"
+    />`;
+    scrollDown();
+  }
+}
+
+function restartAssessment() {
+  messages = [];
+  assessmentDone = false;
+  questionCount = 0;
+  document.getElementById('chatWindow').innerHTML = '';
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('inputArea').classList.remove('hidden');
+  beginConversation();
+}
+</script>
+</body>
+</html>
